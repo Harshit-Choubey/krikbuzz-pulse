@@ -78,7 +78,7 @@
 - [ ] Unit tests (`scoring.test.ts`) + real Postgres/Redis integration & contract tests in CI
 - [ ] Clean incremental Git commit history
 - [ ] Mobile-first 360px UI: sticky scoreboard, tabs, `aria-live="polite"`, keyboard nav, loading/empty/error states (`401`, `409`, `422`, `429`), "Go Offline" demo button, Admin Chaos Controls
-- [ ] `docs/architecture.md` + `README.md` + live HTTPS/`wss://` deployment
+- [ ] `docs/architecture.md` + `docs/adr/` (`001-monorepo-modular-monolith.md`, `002-seq-cursor-replay.md`) + `README.md` + live HTTPS/`wss://` deployment
 
 ---
 
@@ -95,3 +95,4 @@
 - [ ] **How does a reconnecting fan get missed balls?** Sends `?since=<seq>`; server marks socket replaying, buffers live events, replays missed balls in order from Redis ZSET / Postgres in chunks with drain handling, flushes newer buffered events deduplicating by `seq`, emits `replay_complete`, and switches to live.
 - [ ] **How do you stop the AI from inventing stats?** LLM never supplies numbers: `/ask` only classifies intent into JSON while SQL + deterministic templates compute/format answers; commentary validates all numbers and player names against `BallFacts` and falls back to templates on mismatch.
 - [ ] **What breaks first at 100,000 fans?** Chat fan-out and reconnect storms. Mitigate with chat message batching/sampling, dedicated WS gateway nodes, jittered exponential backoff, and edge/Redis caching for read snapshots.
+
