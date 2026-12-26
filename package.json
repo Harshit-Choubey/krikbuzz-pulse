@@ -1,0 +1,22 @@
+{
+  "name": "krikbuzz-pulse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Real-time mobile-first cricket match centre with <1s WebSocket updates, reconnect replay, atomic predictions, moderated chat, and grounded AI.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=@krikbuzz-pulse/api run dev",
+    "dev:web": "npm --workspace=@krikbuzz-pulse/web run dev",
+    "build": "npm --workspaces --if-present run build",
+    "typecheck": "npm --workspaces --if-present run typecheck",
+    "lint": "npm --workspaces --if-present run lint",
+    "test": "npm --workspaces --if-present run test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
+
