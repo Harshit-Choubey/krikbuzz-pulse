@@ -9,6 +9,7 @@ import { disconnectPrisma, prisma } from './db/prisma.js';
 import { redis } from './db/redis.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/auth.js';
+import { chatRouter } from './routes/chat.js';
 import { healthRouter } from './routes/health.js';
 import { matchesRouter } from './routes/matches.js';
 import { predictionsRouter } from './routes/predictions.js';
@@ -26,6 +27,7 @@ app.use('/api', healthRouter);
 app.use('/api', authRouter);
 app.use('/api', matchesRouter);
 app.use('/api', predictionsRouter);
+app.use('/api', chatRouter);
 
 app.use(errorHandler);
 
