@@ -59,6 +59,18 @@ interface MatchDetailsResponse {
   scorecard: { innings1: ScorecardPayload; innings2: ScorecardPayload };
 }
 
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const buffer = new ArrayBuffer(rawData.length);
+  const outputArray = new Uint8Array(buffer);
+  for (let i = 0; i < rawData.length; i += 1) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
 export default function App() {
   const matchId = 'demo';
   const auth = useAuth();
@@ -96,6 +108,8 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [vapidPublicKey, setVapidPublicKey] = useState<string | null>(null);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
 
   const refreshMatchDetails = useCallback(async () => {
     const details = await apiFetch<MatchDetailsResponse>(`/matches/${matchId}`);
@@ -159,6 +173,35 @@ export default function App() {
       active = false;
     };
   }, [matchId, refreshMatchDetails]);
+
+  useEffect(() => {
+    apiFetch<{ enabled: boolean; publicKey: string | null }>('/push/vapid-public-key')
+      .then((res) => {
+        if (res.enabled && res.publicKey) {
+          setVapidPublicKey(res.publicKey);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleEnableWicketPush = async () => {
+    if (!vapidPublicKey || !auth.token || !('serviceWorker' in navigator)) return;
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') return;
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+    });
+    const json = sub.toJSON();
+    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return;
+    await apiFetch('/push/subscribe', {
+      method: 'POST',
+      token: auth.token,
+      body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys }),
+    });
+    setPushSubscribed(true);
+  };
 
   useEffect(() => {
     if (!auth.token) {
@@ -299,6 +342,16 @@ export default function App() {
 
           {auth.user ? (
             <div className="flex items-center gap-2 text-xs">
+              {vapidPublicKey && 'PushManager' in window && (
+                <button
+                  type="button"
+                  disabled={pushSubscribed}
+                  onClick={() => void handleEnableWicketPush()}
+                  className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-60"
+                >
+                  {pushSubscribed ? 'Alerts On' : 'Wicket Alerts'}
+                </button>
+              )}
               <span className="max-w-28 truncate text-slate-300">
                 {auth.user.name}
                 {auth.user.role === 'admin' && (
