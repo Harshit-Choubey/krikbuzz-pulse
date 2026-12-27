@@ -57,6 +57,11 @@ jobs:
       - name: Generate Prisma client
         run: npx --workspace=@krikbuzz-pulse/api prisma generate
 
+      - name: Push Prisma schema & seed CI database
+        run: |
+          npx --workspace=@krikbuzz-pulse/api prisma db push
+          npx --workspace=@krikbuzz-pulse/api prisma db seed
+
       - name: Typecheck all workspaces
         run: npm run typecheck
 
@@ -65,3 +70,4 @@ jobs:
 
       - name: Build all workspaces
         run: npm run build
+
