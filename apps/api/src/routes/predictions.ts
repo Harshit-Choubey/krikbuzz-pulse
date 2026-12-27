@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { Prisma } from '@prisma/client';
 import { createPredictionSchema, type MatchStatus } from '@krikbuzz-pulse/shared';
@@ -177,7 +178,7 @@ predictionsRouter.get('/matches/:id/leaderboard', async (req, res, next) => {
       }
     }
 
-    // Cache miss or Redis down: query Postgres and rehydrate Redis ZSET
+    // Cache miss or Redis down: query Postgres and rehydrate Redis ZSET atomically
     const entries = await getTopLeaderboard(matchId, 20);
     if (redis.status === 'ready' && entries.length > 0) {
       const allGrouped = await prisma.prediction.groupBy({
@@ -186,10 +187,13 @@ predictionsRouter.get('/matches/:id/leaderboard', async (req, res, next) => {
         _sum: { points: true },
       });
       if (allGrouped.length > 0) {
+        const tmpKey = `${lbKey}:tmp:${randomUUID()}`;
         const pipe = redis.multi();
         for (const g of allGrouped) {
-          pipe.zadd(lbKey, g._sum.points ?? 0, g.userId);
+          pipe.zadd(tmpKey, g._sum.points ?? 0, g.userId);
         }
+        pipe.renamenx(tmpKey, lbKey);
+        pipe.del(tmpKey);
         await pipe.exec();
       }
     }

@@ -136,6 +136,7 @@ export class MatchWsHub {
     });
 
     ws.on('close', () => {
+      client.buffer = [];
       room?.delete(client);
       if (room && room.size === 0) {
         this.rooms.delete(matchId);
