@@ -18,6 +18,8 @@ export class ApiClientError extends Error {
   }
 }
 
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit & { token?: string | null } = {},
@@ -30,7 +32,7 @@ export async function apiFetch<T>(
     headers.set('authorization', `Bearer ${options.token}`);
   }
 
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     ...options,
     headers,
   });
@@ -55,3 +57,4 @@ export async function apiFetch<T>(
 
   return (await res.json()) as T;
 }
+

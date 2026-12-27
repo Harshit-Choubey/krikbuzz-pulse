@@ -59,10 +59,12 @@ export function useMatchSocket({
     let disposed = false;
 
     const buildUrl = (): string => {
+      const envWs = (import.meta.env.VITE_WS_URL ?? '').replace(/\/+$/, '');
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const base = wsBaseUrl ?? `${proto}//${window.location.host}`;
+      const rawBase = wsBaseUrl ?? (envWs || `${proto}//${window.location.host}`);
+      const wsEndpoint = rawBase.endsWith('/ws') ? rawBase : `${rawBase}/ws`;
       const sincePart = lastSeqRef.current > 0 ? `&since=${lastSeqRef.current}` : '';
-      return `${base}/ws?matchId=${encodeURIComponent(matchId)}${sincePart}`;
+      return `${wsEndpoint}?matchId=${encodeURIComponent(matchId)}${sincePart}`;
     };
 
     const connect = (): void => {
@@ -156,3 +158,4 @@ export function useMatchSocket({
     clearCaughtUp,
   };
 }
+

@@ -1,0 +1,11 @@
+{
+  "buildCommand": "cd ../.. && npm --workspace=@krikbuzz-pulse/shared run build && npm --workspace=@krikbuzz-pulse/web run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
+
