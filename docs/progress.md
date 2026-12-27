@@ -33,7 +33,7 @@
 ## Phase 5: Auth & RBAC
 - [x] **5.1** `apps/api/src/routes/auth.ts`: `POST /api/auth/signup`, `POST /api/auth/login` (`argon2id`, Zod, ignores client `role`, brute-force throttle)
 - [x] **5.2** `apps/api/src/middleware/auth.ts`: JWT Bearer middleware + `requireRole('admin')` (`401`/`403`)
-- [ ] **5.3** Security hardening: strict CORS origin, `helmet` headers, JSON body limit
+- [x] **5.3** Security hardening: strict CORS origin, `helmet` headers, JSON body limit, `requireRole('admin')` wired on `/simulate`
 
 ## Phase 6: Predictions & Leaderboard
 - [ ] **6.1** `apps/api/src/routes/predictions.ts`: `POST /api/matches/:id/predictions` (match row lock + `UNIQUE` → `409`), `GET /api/matches/:id/predictions/me`

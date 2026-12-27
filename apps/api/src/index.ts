@@ -8,6 +8,7 @@ import { logger, requestLogger } from './config/logger.js';
 import { disconnectPrisma, prisma } from './db/prisma.js';
 import { redis } from './db/redis.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
 import { matchesRouter } from './routes/matches.js';
 import { demoSimulator } from './services/simulator.js';
@@ -21,6 +22,7 @@ app.use(express.json({ limit: '64kb' }));
 app.use(requestLogger);
 
 app.use('/api', healthRouter);
+app.use('/api', authRouter);
 app.use('/api', matchesRouter);
 
 app.use(errorHandler);

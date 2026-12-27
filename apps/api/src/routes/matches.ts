@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { simulateBallOverrideSchema } from '@krikbuzz-pulse/shared';
 import { prisma } from '../db/prisma.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import {
   commitBall,
@@ -52,10 +53,13 @@ matchesRouter.get('/matches/:id/balls', async (req, res, next) => {
   }
 });
 
-// TODO(Phase 5.2): attach requireAuth + requireRole('admin') middleware and verify fan gets 403
-matchesRouter.post('/matches/:id/simulate', async (req, res, next) => {
+matchesRouter.post(
+  '/matches/:id/simulate',
+  requireAuth,
+  requireRole('admin'),
+  async (req, res, next) => {
   try {
-    const matchId = req.params.id;
+    const matchId = String(req.params.id ?? '');
     const input = simulateBallOverrideSchema.parse(req.body ?? {});
     const match = await prisma.match.findUnique({
       where: { id: matchId },
@@ -77,3 +81,4 @@ matchesRouter.post('/matches/:id/simulate', async (req, res, next) => {
     next(err);
   }
 });
+
