@@ -10,7 +10,7 @@
 - [x] **1.2** `apps/api/src/config/env.ts` (Zod fail-fast), `logger.ts` (Pino + `requestId`), `middleware/errorHandler.ts`
 - [x] **1.3** `apps/api/prisma/schema.prisma`, `src/db/prisma.ts`, `src/db/redis.ts`, `prisma/seed.ts`
 - [x] **1.4** `apps/api/src/routes/health.ts` (`/api/health`, `/api/ready`), `src/index.ts` (Express + graceful shutdown)
-- [ ] **1.5** `.github/workflows/ci.yml` + `apps/api/Dockerfile` + verify `docker compose up -d` & `/api/ready`
+- [x] **1.5** `.github/workflows/ci.yml` + `apps/api/Dockerfile` + verify `docker compose up -d` & `/api/ready`
 
 ## Phase 2: Pure Scoring & Domain Logic (TDD)
 - [ ] **2.1** `apps/api/src/services/scoring.ts`: legal/illegal balls (`WIDE`, `NO_BALL`, `BYE`, `LEG_BYE`), `isFreeHit`, `0.5 → 1.0`, run rate, win probability
