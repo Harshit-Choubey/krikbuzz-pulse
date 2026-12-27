@@ -1,0 +1,50 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { env } from './config/env.js';
+import { logger, requestLogger } from './config/logger.js';
+import { disconnectPrisma, prisma } from './db/prisma.js';
+import { redis } from './db/redis.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { healthRouter } from './routes/health.js';
+
+export const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
+app.use(express.json({ limit: '64kb' }));
+app.use(requestLogger);
+
+app.use('/api', healthRouter);
+
+app.use(errorHandler);
+
+async function start(): Promise<void> {
+  await redis.connect();
+  await prisma.$connect();
+
+  const server = app.listen(env.PORT, () => {
+    logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Krikbuzz Pulse API listening');
+  });
+
+  const shutdown = async (signal: string): Promise<void> => {
+    logger.info({ signal }, 'Shutting down gracefully');
+    server.close(async () => {
+      await Promise.allSettled([redis.quit(), disconnectPrisma()]);
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+}
+
+if (env.NODE_ENV !== 'test') {
+  start().catch((err) => {
+    logger.fatal({ err }, 'Failed to start server');
+    process.exit(1);
+  });
+}
+

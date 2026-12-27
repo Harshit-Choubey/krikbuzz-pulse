@@ -8,8 +8,8 @@
 - [x] **1.0** Monorepo scaffold, `packages/shared`, `docker-compose.yml`, `docs/build-plan.md`, `docs/deliverables.md`, `docs/adr/` (`feb8136`, `c3e93af`, `8eb0de9`)
 - [x] **1.1** Install workspace dependencies & verify `@krikbuzz-pulse/shared` build + typecheck
 - [x] **1.2** `apps/api/src/config/env.ts` (Zod fail-fast), `logger.ts` (Pino + `requestId`), `middleware/errorHandler.ts`
-- [ ] **1.3** `apps/api/prisma/schema.prisma`, `src/db/prisma.ts`, `src/db/redis.ts`, `prisma/seed.ts`
-- [ ] **1.4** `apps/api/src/routes/health.ts` (`/api/health`, `/api/ready`), `src/index.ts` (Express + graceful shutdown)
+- [x] **1.3** `apps/api/prisma/schema.prisma`, `src/db/prisma.ts`, `src/db/redis.ts`, `prisma/seed.ts`
+- [x] **1.4** `apps/api/src/routes/health.ts` (`/api/health`, `/api/ready`), `src/index.ts` (Express + graceful shutdown)
 - [ ] **1.5** `.github/workflows/ci.yml` + `apps/api/Dockerfile` + verify `docker compose up -d` & `/api/ready`
 
 ## Phase 2: Pure Scoring & Domain Logic (TDD)
