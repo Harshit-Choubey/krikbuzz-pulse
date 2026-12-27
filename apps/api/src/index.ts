@@ -11,6 +11,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
 import { matchesRouter } from './routes/matches.js';
+import { predictionsRouter } from './routes/predictions.js';
 import { demoSimulator } from './services/simulator.js';
 import { wsHub } from './ws/hub.js';
 
@@ -24,6 +25,7 @@ app.use(requestLogger);
 app.use('/api', healthRouter);
 app.use('/api', authRouter);
 app.use('/api', matchesRouter);
+app.use('/api', predictionsRouter);
 
 app.use(errorHandler);
 

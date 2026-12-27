@@ -36,9 +36,9 @@
 - [x] **5.3** Security hardening: strict CORS origin, `helmet` headers, JSON body limit, `requireRole('admin')` wired on `/simulate`
 
 ## Phase 6: Predictions & Leaderboard
-- [ ] **6.1** `apps/api/src/routes/predictions.ts`: `POST /api/matches/:id/predictions` (match row lock + `UNIQUE` → `409`), `GET /api/matches/:id/predictions/me`
-- [ ] **6.2** Atomic settlement (`WHERE status = 'OPEN'`), mid-over innings end → `VOIDED`
-- [ ] **6.3** `GET /api/matches/:id/leaderboard`: Redis ZSET (`ZINCRBY`) + deterministic tie-break + WS `leaderboard` broadcast
+- [x] **6.1** `apps/api/src/routes/predictions.ts`: `POST /api/matches/:id/predictions` (match row lock + `UNIQUE` → `409`), `GET /api/matches/:id/predictions/me`
+- [x] **6.2** Atomic settlement (`WHERE status = 'OPEN'`), mid-over innings end → `VOIDED`
+- [x] **6.3** `GET /api/matches/:id/leaderboard`: Redis ZSET (`ZINCRBY`) + deterministic tie-break + WS `leaderboard` broadcast
 
 ## Phase 7: Moderated Fan Chat
 - [ ] **7.1** `apps/api/src/middleware/rateLimiter.ts`: Redis Lua sliding-window limiter (`5` msgs / `10s` → `429`)
