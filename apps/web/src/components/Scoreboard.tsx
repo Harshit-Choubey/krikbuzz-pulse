@@ -6,9 +6,22 @@ interface ScoreboardProps {
   homeTeam: string;
   awayTeam: string;
   latestBall: BallFacts | null;
+  thisOverBalls: BallFacts[];
   socketStatus: SocketStatus;
   simulatedOffline: boolean;
   onToggleOffline: () => void;
+}
+
+function getMiniBallBadge(ball: BallFacts): { label: string; cls: string } {
+  if (ball.wicketType) return { label: 'W', cls: 'bg-rose-500/20 text-rose-300 border-rose-500/40' };
+  if (ball.extraType === 'WIDE') return { label: 'WD', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' };
+  if (ball.extraType === 'NO_BALL') return { label: 'NB', cls: 'bg-amber-500/20 text-amber-300 border-amber-500/40' };
+  if (ball.runsBatter === 6) return { label: '6', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' };
+  if (ball.runsBatter === 4) return { label: '4', cls: 'bg-sky-500/20 text-sky-300 border-sky-500/40' };
+  return {
+    label: String(ball.runsBatter + ball.extraRuns),
+    cls: 'bg-slate-800 text-slate-200 border-slate-700',
+  };
 }
 
 function buildAnnouncement(
@@ -29,6 +42,7 @@ export function Scoreboard({
   homeTeam,
   awayTeam,
   latestBall,
+  thisOverBalls,
   socketStatus,
   simulatedOffline,
   onToggleOffline,
@@ -138,6 +152,27 @@ export function Scoreboard({
               </div>
             </div>
 
+            {thisOverBalls.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5">
+                <span className="shrink-0 text-[11px] font-medium text-slate-500">
+                  This Over:
+                </span>
+                <div className="flex items-center gap-1">
+                  {thisOverBalls.map((b) => {
+                    const mini = getMiniBallBadge(b);
+                    return (
+                      <span
+                        key={b.seq}
+                        className={`inline-flex h-5 min-w-5 items-center justify-center rounded border px-1 text-[10px] font-bold tabular-nums ${mini.cls}`}
+                      >
+                        {mini.label}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Win probability bar */}
             <div className="space-y-1">
               <div className="flex justify-between text-[11px] font-medium text-slate-400 tabular-nums">
@@ -172,3 +207,4 @@ export function Scoreboard({
     </section>
   );
 }
+

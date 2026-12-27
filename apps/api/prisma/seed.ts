@@ -48,10 +48,10 @@ async function main(): Promise<void> {
 
   await prisma.user.upsert({
     where: { email: 'fan@krikbuzz.pulse' },
-    update: {},
+    update: { name: 'Aarav Mehta' },
     create: {
       email: 'fan@krikbuzz.pulse',
-      name: 'Demo Fan',
+      name: 'Aarav Mehta',
       passwordHash: fanHash,
       role: 'fan',
     },

@@ -108,6 +108,7 @@ export default function App() {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   const [vapidPublicKey, setVapidPublicKey] = useState<string | null>(null);
   const [pushSubscribed, setPushSubscribed] = useState(false);
 
@@ -329,6 +330,18 @@ export default function App() {
     });
   };
 
+  const currentOverNo = score ? Math.floor(score.legalBalls / 6) + 1 : 1;
+  const thisOverBalls = score
+    ? [...balls]
+        .filter(
+          (b) =>
+            b.gameNo === score.gameNo &&
+            b.innings === score.innings &&
+            b.overNo === currentOverNo,
+        )
+        .sort((a, b) => a.seq - b.seq)
+    : [];
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-slate-950 text-slate-100">
       <header className="border-b border-slate-900 bg-slate-950">
@@ -385,6 +398,7 @@ export default function App() {
         homeTeam={homeTeam}
         awayTeam={awayTeam}
         latestBall={balls[0] ?? null}
+        thisOverBalls={thisOverBalls}
         socketStatus={socket.status}
         simulatedOffline={socket.simulatedOffline}
         onToggleOffline={() => socket.setSimulatedOffline(!socket.simulatedOffline)}
@@ -524,6 +538,42 @@ export default function App() {
                         Extras: {inn.extras.total} (W {inn.extras.wides}, NB {inn.extras.noBalls}, B{' '}
                         {inn.extras.byes}, LB {inn.extras.legByes})
                       </div>
+
+                      {inn.bowlers.length > 0 && (
+                        <div className="border-t border-slate-800/80 pt-2">
+                          <div className="mb-1 grid grid-cols-12 text-[11px] font-semibold text-slate-500">
+                            <span className="col-span-5">Bowler</span>
+                            <span className="col-span-2 text-right">O</span>
+                            <span className="col-span-2 text-right">R</span>
+                            <span className="col-span-1 text-right">W</span>
+                            <span className="col-span-2 text-right">Econ</span>
+                          </div>
+                          <div className="space-y-1">
+                            {inn.bowlers.map((bw) => (
+                              <div
+                                key={bw.name}
+                                className="grid grid-cols-12 items-center text-xs tabular-nums"
+                              >
+                                <span className="col-span-5 truncate font-medium text-slate-200">
+                                  {bw.name}
+                                </span>
+                                <span className="col-span-2 text-right text-slate-300">
+                                  {bw.overs}
+                                </span>
+                                <span className="col-span-2 text-right text-slate-300">
+                                  {bw.runs}
+                                </span>
+                                <span className="col-span-1 text-right font-semibold text-emerald-300">
+                                  {bw.wickets}
+                                </span>
+                                <span className="col-span-2 text-right text-slate-400">
+                                  {bw.economy.toFixed(1)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -650,16 +700,77 @@ export default function App() {
                 <label htmlFor="auth-password" className="block text-xs text-slate-400">
                   Password
                 </label>
-                <input
-                  id="auth-password"
-                  type="password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-                />
+                <div className="relative mt-1">
+                  <input
+                    id="auth-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 py-2 pr-10 pl-3 text-sm text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-400"
+                  >
+                    {showPassword ? (
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        className="h-4 w-4"
+                      >
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                      </svg>
+                    ) : (
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        className="h-4 w-4"
+                      >
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
               </div>
+
+              {authMode === 'login' && (
+                <div className="flex items-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail('fan@krikbuzz.pulse');
+                      setPassword('FanPass123!');
+                      setAuthError(null);
+                    }}
+                    className="flex-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-emerald-400"
+                  >
+                    Fill Fan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEmail('admin@krikbuzz.pulse');
+                      setPassword('ChangeMe123!');
+                      setAuthError(null);
+                    }}
+                    className="flex-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-amber-300 hover:border-amber-400"
+                  >
+                    Fill Admin
+                  </button>
+                </div>
+              )}
 
               {authError && (
                 <p role="alert" className="text-xs text-rose-300">
