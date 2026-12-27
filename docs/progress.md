@@ -58,7 +58,7 @@
 
 ## Phase 10: Bonuses (+30 pts)
 - [x] **10.1** **PWA:** Manifest, service worker, offline-cached last scorecard with timestamp
-- [ ] **10.2** **Voice Ask:** Browser Speech Recognition (hidden where unsupported)
+- [x] **10.2** **Voice Ask:** Browser Speech Recognition (hidden where unsupported)
 - [ ] **10.3** **Wicket Push:** VAPID keys, opt-in UI, leader-only push with rate cap
 
 ## Phase 11: Verification, Multi-Replica & Submission

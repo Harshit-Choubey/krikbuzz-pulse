@@ -1,5 +1,40 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { ApiClientError } from '../lib/api.js';
+
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  [index: number]: SpeechRecognitionAlternativeLike | undefined;
+}
+
+interface SpeechRecognitionEventLike {
+  results: {
+    [index: number]: SpeechRecognitionResultLike | undefined;
+  };
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
 
 interface AskMatchProps {
   isAuthenticated: boolean;
@@ -18,7 +53,38 @@ export function AskMatch({ isAuthenticated, onAsk, onOpenAuth }: AskMatchProps) 
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  const SpeechCtor = useMemo(() => getSpeechRecognitionCtor(), []);
+
+  const toggleVoice = () => {
+    if (!SpeechCtor) return;
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+
+    const rec = new SpeechCtor();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        // Put transcript in input so user can verify/edit before submitting
+        setQuestion(transcript);
+      }
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
 
   const submitQuestion = async (q: string) => {
     const trimmed = q.trim();
@@ -92,6 +158,20 @@ export function AskMatch({ isAuthenticated, onAsk, onOpenAuth }: AskMatchProps) 
               placeholder="e.g. Who is the top scorer?"
               className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-emerald-400"
             />
+            {SpeechCtor && (
+              <button
+                type="button"
+                onClick={toggleVoice}
+                aria-label={listening ? 'Stop voice input' : 'Speak question'}
+                className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-400 ${
+                  listening
+                    ? 'border-rose-500 bg-rose-500/20 text-rose-200 animate-pulse'
+                    : 'border-slate-700 bg-slate-800 text-slate-200 hover:border-slate-500'
+                }`}
+              >
+                {listening ? 'Stop' : 'Mic'}
+              </button>
+            )}
             <button
               type="submit"
               disabled={asking || question.trim().length < 2}
@@ -120,4 +200,3 @@ export function AskMatch({ isAuthenticated, onAsk, onOpenAuth }: AskMatchProps) 
     </div>
   );
 }
-
