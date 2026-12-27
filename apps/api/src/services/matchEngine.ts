@@ -17,6 +17,7 @@ import {
   leaderboardZsetKey,
   publishMatchEvent,
 } from './ballCache.js';
+import { generateCommentaryAsync, generateInningsSummaryAsync } from './ai.js';
 import {
   applyBall,
   buildScorecard,
@@ -425,6 +426,16 @@ export async function commitBall(
     serverTs: Date.now(),
   });
 
+  // Strictly fire-and-forget after ball broadcast
+  void generateCommentaryAsync(txResult.ball);
+  if (txResult.inningsCompleted) {
+    void generateInningsSummaryAsync(
+      matchId,
+      txResult.ball.gameNo,
+      txResult.ball.innings,
+    );
+  }
+
   return {
     ball: txResult.ball,
     score: txResult.score,
@@ -460,3 +471,4 @@ export async function getTopLeaderboard(
     rank: idx + 1,
   }));
 }
+
