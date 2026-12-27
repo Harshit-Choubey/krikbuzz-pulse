@@ -4,6 +4,7 @@ import { logger } from '../config/logger.js';
 import { prisma } from '../db/prisma.js';
 import { redis } from '../db/redis.js';
 import { commitBall } from './matchEngine.js';
+import { sendWicketPushIfLeader } from './push.js';
 import type { DeliveryInput } from './scoring.js';
 
 const LOCK_TTL_MS = 6000;
@@ -158,7 +159,10 @@ export class MatchSimulator {
         match.lastSeq + 1,
         match.isFreeHit,
       );
-      await commitBall(this.matchId, delivery);
+      const committed = await commitBall(this.matchId, delivery);
+      if (committed.ball.wicketType) {
+        void sendWicketPushIfLeader(this.matchId, committed.ball);
+      }
     } catch (err) {
       logger.error({ err, matchId: this.matchId }, 'Simulator tick failed');
     } finally {
@@ -168,3 +172,4 @@ export class MatchSimulator {
 }
 
 export const demoSimulator = new MatchSimulator('demo');
+

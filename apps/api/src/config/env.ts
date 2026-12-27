@@ -25,6 +25,9 @@ const envSchema = z.object({
   ADMIN_PASSWORD: z.string().min(8).default('ChangeMe123!'),
   LLM_PROVIDER: z.enum(['gemini', 'groq']).default('gemini'),
   LLM_API_KEY: z.string().optional().default(''),
+  VAPID_PUBLIC_KEY: z.string().optional().default(''),
+  VAPID_PRIVATE_KEY: z.string().optional().default(''),
+  VAPID_SUBJECT: z.string().default('mailto:admin@krikbuzz.pulse'),
 });
 
 const parsed = envSchema.safeParse(process.env);

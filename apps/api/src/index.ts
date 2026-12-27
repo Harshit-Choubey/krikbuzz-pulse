@@ -14,6 +14,7 @@ import { chatRouter } from './routes/chat.js';
 import { healthRouter } from './routes/health.js';
 import { matchesRouter } from './routes/matches.js';
 import { predictionsRouter } from './routes/predictions.js';
+import { pushRouter } from './routes/push.js';
 import { demoSimulator } from './services/simulator.js';
 import { wsHub } from './ws/hub.js';
 
@@ -30,6 +31,7 @@ app.use('/api', matchesRouter);
 app.use('/api', predictionsRouter);
 app.use('/api', chatRouter);
 app.use('/api', askRouter);
+app.use('/api', pushRouter);
 
 app.use(errorHandler);
 
