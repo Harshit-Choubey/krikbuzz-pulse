@@ -45,10 +45,10 @@
 - [x] **7.2** `apps/api/src/routes/chat.ts`: `GET` & `POST /api/matches/:id/chat`, Unicode `NFKC` + leetspeak normalization + English/Hinglish filter + LLM check (`1.5s` timeout → `422`), plain-text storage
 
 ## Phase 8: Grounded AI Layer
-- [ ] **8.1** `apps/api/src/services/ai.ts`: unified Gemini/Groq client (`AbortController` timeout, 1 retry, fallback, daily call budget)
-- [ ] **8.2** Async ball commentary + post-over batching + number/name validation + `commentary_cache`
+- [x] **8.1** `apps/api/src/services/ai.ts`: unified Gemini/Groq client (`AbortController` timeout, 1 retry, fallback, daily call budget)
+- [x] **8.2** Async ball commentary + post-over batching + number/name validation + `commentary_cache`
 - [ ] **8.3** `apps/api/src/routes/ask.ts`: rule matcher + LLM JSON intent classifier + SQL facts + Redis cache + fixed refusal
-- [ ] **8.4** **G2:** Innings summary with 3 code-selected highlights, LLM-worded, validated, stored, broadcast
+- [x] **8.4** **G2:** Innings summary with 3 code-selected highlights, LLM-worded, validated, stored, broadcast
 
 ## Phase 9: Mobile-First UI
 - [ ] **9.1** Auth flow (`useAuth.ts`), match list, sticky `Scoreboard.tsx` (`aria-live="polite"`)
