@@ -25,8 +25,8 @@
 - [x] **3.4** `apps/api/src/routes/matches.ts`: `GET /api/matches`, `GET /api/matches/:id`, `GET /api/matches/:id/balls?since=` (`{ balls: [...] }`), `POST /api/matches/:id/simulate`
 
 ## Phase 4: WebSocket Hub & Stateless Replay
-- [ ] **4.1** `apps/api/src/ws/hub.ts`: `/ws?matchId=<id>&since=<seq>`, Origin & `maxPayload` guard, single Redis sub per process, `ping`/`pong` heartbeat, slow-consumer cutoff
-- [ ] **4.2** Stateless replay flow: Redis ZSET → Postgres fallback while buffering live events → deduplicate by `seq` → `replay_complete` → live
+- [x] **4.1** `apps/api/src/ws/hub.ts`: `/ws?matchId=<id>&since=<seq>`, Origin & `maxPayload` guard, single Redis sub per process, `ping`/`pong` heartbeat, slow-consumer cutoff
+- [x] **4.2** Stateless replay flow: Redis ZSET → Postgres fallback while buffering live events → deduplicate by `seq` → `replay_complete` → live
 - [ ] **4.3** `apps/web/src/hooks/useMatchSocket.ts`: `lastSeq` tracking, exponential backoff + jitter, `online`/`visibilitychange` reconnect
 - [ ] **4.4** `scripts/load-test.ts`: 500+ concurrent WS clients, mid-stream disconnects, `<1s` p99 latency, 0 missed/duplicate `seq`, event-loop lag check
 

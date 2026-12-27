@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { createServer } from 'node:http';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -10,6 +11,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { healthRouter } from './routes/health.js';
 import { matchesRouter } from './routes/matches.js';
 import { demoSimulator } from './services/simulator.js';
+import { wsHub } from './ws/hub.js';
 
 export const app = express();
 
@@ -27,15 +29,19 @@ async function start(): Promise<void> {
   await redis.connect();
   await prisma.$connect();
 
+  const server = createServer(app);
+  await wsHub.attach(server);
+
   demoSimulator.start();
 
-  const server = app.listen(env.PORT, () => {
+  server.listen(env.PORT, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Krikbuzz Pulse API listening');
   });
 
   const shutdown = async (signal: string): Promise<void> => {
     logger.info({ signal }, 'Shutting down gracefully');
     await demoSimulator.stop();
+    await wsHub.close();
     server.close(async () => {
       await Promise.allSettled([redis.quit(), disconnectPrisma()]);
       process.exit(0);
