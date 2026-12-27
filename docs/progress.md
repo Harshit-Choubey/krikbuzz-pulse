@@ -51,10 +51,10 @@
 - [x] **8.4** **G2:** Innings summary with 3 code-selected highlights, LLM-worded, validated, stored, broadcast
 
 ## Phase 9: Mobile-First UI
-- [ ] **9.1** Auth flow (`useAuth.ts`), match list, sticky `Scoreboard.tsx` (`aria-live="polite"`)
-- [ ] **9.2** `BallFeed.tsx` (in-place commentary patch), `PredictionCard.tsx`, `Leaderboard.tsx`
-- [ ] **9.3** `ChatPanel.tsx`, `AskMatch.tsx`, connection pill, "Go Offline" toggle, "Caught up N balls" toast, Admin Chaos Controls
-- [ ] **9.4** 360px mobile & keyboard accessibility verification
+- [x] **9.1** Auth flow (`useAuth.ts`), match list, sticky `Scoreboard.tsx` (`aria-live="polite"`)
+- [x] **9.2** `BallFeed.tsx` (in-place commentary patch), `PredictionCard.tsx`, `Leaderboard.tsx`
+- [x] **9.3** `ChatPanel.tsx`, `AskMatch.tsx`, connection pill, "Go Offline" toggle, "Caught up N balls" toast, Admin Chaos Controls
+- [x] **9.4** 360px mobile & keyboard accessibility verification
 
 ## Phase 10: Bonuses (+30 pts)
 - [ ] **10.1** **PWA:** Manifest, service worker, offline-cached last scorecard with timestamp

@@ -1,0 +1,614 @@
+import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
+import type {
+  BallFacts,
+  ChatMessageDTO,
+  LeaderboardEntry,
+  PredictionBucket,
+  ScoreSnapshot,
+  WsServerEvent,
+} from '@krikbuzz-pulse/shared';
+import { AskMatch } from './components/AskMatch.js';
+import { BallFeed } from './components/BallFeed.js';
+import { ChatPanel } from './components/ChatPanel.js';
+import { Leaderboard } from './components/Leaderboard.js';
+import { PredictionCard, type MyPrediction } from './components/PredictionCard.js';
+import { Scoreboard } from './components/Scoreboard.js';
+import { useAuth } from './hooks/useAuth.js';
+import { useMatchSocket } from './hooks/useMatchSocket.js';
+import { ApiClientError, apiFetch } from './lib/api.js';
+
+type TabId = 'live' | 'scorecard' | 'predict' | 'leaderboard' | 'chat' | 'ask';
+
+const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
+  { id: 'live', label: 'Live' },
+  { id: 'scorecard', label: 'Scorecard' },
+  { id: 'predict', label: 'Predict' },
+  { id: 'leaderboard', label: 'Board' },
+  { id: 'chat', label: 'Chat' },
+  { id: 'ask', label: 'Ask' },
+];
+
+interface ScorecardPayload {
+  innings: 1 | 2;
+  runs: number;
+  wickets: number;
+  overs: string;
+  extras: { wides: number; noBalls: number; byes: number; legByes: number; total: number };
+  batters: Array<{
+    name: string;
+    runs: number;
+    balls: number;
+    fours: number;
+    sixes: number;
+    strikeRate: number;
+    dismissal: string;
+  }>;
+  bowlers: Array<{
+    name: string;
+    overs: string;
+    runs: number;
+    wickets: number;
+    economy: number;
+  }>;
+}
+
+interface MatchDetailsResponse {
+  match: ScoreSnapshot;
+  homeTeam: string;
+  awayTeam: string;
+  scorecard: { innings1: ScorecardPayload; innings2: ScorecardPayload };
+}
+
+export default function App() {
+  const matchId = 'demo';
+  const auth = useAuth();
+
+  const [activeTab, setActiveTab] = useState<TabId>('live');
+  const [score, setScore] = useState<ScoreSnapshot | null>(null);
+  const [homeTeam, setHomeTeam] = useState('IND');
+  const [awayTeam, setAwayTeam] = useState('AUS');
+  const [scorecard, setScorecard] = useState<MatchDetailsResponse['scorecard'] | null>(null);
+  const [balls, setBalls] = useState<BallFacts[]>([]);
+  const [initialSeq, setInitialSeq] = useState(0);
+  const [loadingFeed, setLoadingFeed] = useState(true);
+  const [feedError, setFeedError] = useState<string | null>(null);
+
+  const [predictions, setPredictions] = useState<MyPrediction[]>([]);
+  const [loadingPreds, setLoadingPreds] = useState(false);
+
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [loadingBoard, setLoadingBoard] = useState(false);
+  const [boardError, setBoardError] = useState<string | null>(null);
+
+  const [chatMessages, setChatMessages] = useState<ChatMessageDTO[]>([]);
+  const [loadingChat, setLoadingChat] = useState(false);
+
+  const [summaryBanner, setSummaryBanner] = useState<{
+    innings: number;
+    summary: string;
+    highlights: string[];
+  } | null>(null);
+
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const refreshMatchDetails = useCallback(async () => {
+    const details = await apiFetch<MatchDetailsResponse>(`/matches/${matchId}`);
+    setScore(details.match);
+    setHomeTeam(details.homeTeam);
+    setAwayTeam(details.awayTeam);
+    setScorecard(details.scorecard);
+    return details;
+  }, [matchId]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        setLoadingFeed(true);
+        const [details, ballsRes, boardRes, chatRes] = await Promise.all([
+          refreshMatchDetails(),
+          apiFetch<{ balls: BallFacts[] }>(`/matches/${matchId}/balls?since=0`),
+          apiFetch<{ leaderboard: LeaderboardEntry[] }>(`/matches/${matchId}/leaderboard`),
+          apiFetch<{ messages: ChatMessageDTO[] }>(`/matches/${matchId}/chat`),
+        ]);
+        if (!active) return;
+        const sorted = [...ballsRes.balls].sort((a, b) => b.seq - a.seq).slice(0, 80);
+        setBalls(sorted);
+        setInitialSeq(details.match.lastSeq);
+        setLeaderboard(boardRes.leaderboard);
+        setChatMessages(chatRes.messages);
+        setFeedError(null);
+      } catch (err) {
+        if (!active) return;
+        setFeedError(err instanceof Error ? err.message : 'Failed to load match');
+      } finally {
+        if (active) setLoadingFeed(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [matchId, refreshMatchDetails]);
+
+  useEffect(() => {
+    if (!auth.token) {
+      setPredictions([]);
+      return;
+    }
+    setLoadingPreds(true);
+    apiFetch<{ predictions: MyPrediction[] }>(`/matches/${matchId}/predictions/me`, {
+      token: auth.token,
+    })
+      .then((res) => setPredictions(res.predictions))
+      .catch(() => {})
+      .finally(() => setLoadingPreds(false));
+  }, [auth.token, matchId]);
+
+  const handleWsEvent = useCallback(
+    (event: WsServerEvent) => {
+      switch (event.type) {
+        case 'ball': {
+          setScore(event.score);
+          setBalls((prev) => {
+            if (prev.some((b) => b.seq === event.ball.seq)) return prev;
+            return [event.ball, ...prev].slice(0, 80);
+          });
+          break;
+        }
+        case 'commentary': {
+          // Patch commentary in place without reordering or layout shift
+          setBalls((prev) =>
+            prev.map((b) =>
+              b.seq === event.ballSeq ? { ...b, commentary: event.text } : b,
+            ),
+          );
+          break;
+        }
+        case 'leaderboard': {
+          setLeaderboard(event.entries);
+          if (auth.token) {
+            apiFetch<{ predictions: MyPrediction[] }>(`/matches/${matchId}/predictions/me`, {
+              token: auth.token,
+            })
+              .then((res) => setPredictions(res.predictions))
+              .catch(() => {});
+          }
+          break;
+        }
+        case 'chat': {
+          setChatMessages((prev) => {
+            if (prev.some((m) => m.id === event.message.id)) return prev;
+            return [...prev, event.message].slice(-60);
+          });
+          break;
+        }
+        case 'summary': {
+          setSummaryBanner({
+            innings: event.innings,
+            summary: event.summary,
+            highlights: event.highlights,
+          });
+          break;
+        }
+      }
+    },
+    [auth.token, matchId],
+  );
+
+  const socket = useMatchSocket({
+    matchId,
+    initialSeq,
+    onEvent: handleWsEvent,
+  });
+
+  useEffect(() => {
+    if (activeTab === 'scorecard') {
+      void refreshMatchDetails();
+    } else if (activeTab === 'leaderboard') {
+      setLoadingBoard(true);
+      apiFetch<{ leaderboard: LeaderboardEntry[] }>(`/matches/${matchId}/leaderboard`)
+        .then((res) => {
+          setLeaderboard(res.leaderboard);
+          setBoardError(null);
+        })
+        .catch((err) => setBoardError(err instanceof Error ? err.message : 'Failed'))
+        .finally(() => setLoadingBoard(false));
+    } else if (activeTab === 'chat') {
+      setLoadingChat(true);
+      apiFetch<{ messages: ChatMessageDTO[] }>(`/matches/${matchId}/chat`)
+        .then((res) => setChatMessages(res.messages))
+        .catch(() => {})
+        .finally(() => setLoadingChat(false));
+    }
+  }, [activeTab, matchId, refreshMatchDetails]);
+
+  const handleAuthSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    try {
+      if (authMode === 'login') {
+        await auth.login(email, password);
+      } else {
+        await auth.signup(email, password, name);
+      }
+      setAuthModalOpen(false);
+    } catch (err) {
+      setAuthError(err instanceof ApiClientError ? err.message : 'Authentication failed');
+    }
+  };
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (e.key === 'ArrowRight') {
+      const next = TABS[(idx + 1) % TABS.length]!;
+      setActiveTab(next.id);
+    } else if (e.key === 'ArrowLeft') {
+      const prev = TABS[(idx - 1 + TABS.length) % TABS.length]!;
+      setActiveTab(prev.id);
+    }
+  };
+
+  const triggerSimulate = async (outcome?: '6' | 'WICKET') => {
+    if (!auth.token) return;
+    await apiFetch(`/matches/${matchId}/simulate`, {
+      method: 'POST',
+      token: auth.token,
+      body: JSON.stringify(outcome ? { outcome } : {}),
+    });
+  };
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-slate-950 text-slate-100">
+      <header className="border-b border-slate-900 bg-slate-950">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-3 py-2.5">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-emerald-500 text-xs font-black text-slate-950">
+              KP
+            </span>
+            <h1 className="text-sm font-bold tracking-tight text-white">Krikbuzz Pulse</h1>
+          </div>
+
+          {auth.user ? (
+            <div className="flex items-center gap-2 text-xs">
+              <span className="max-w-28 truncate text-slate-300">
+                {auth.user.name}
+                {auth.user.role === 'admin' && (
+                  <span className="ml-1 rounded bg-amber-500/20 px-1 py-0.5 text-[10px] font-semibold text-amber-300">
+                    ADMIN
+                  </span>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={auth.logout}
+                className="rounded-md border border-slate-800 px-2 py-1 text-slate-400 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-400"
+              >
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
+              className="rounded-lg bg-emerald-500 px-3 py-1 text-xs font-semibold text-slate-950 hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-emerald-400"
+            >
+              Sign in
+            </button>
+          )}
+        </div>
+      </header>
+
+      <Scoreboard
+        score={score}
+        homeTeam={homeTeam}
+        awayTeam={awayTeam}
+        latestBall={balls[0] ?? null}
+        socketStatus={socket.status}
+        simulatedOffline={socket.simulatedOffline}
+        onToggleOffline={() => socket.setSimulatedOffline(!socket.simulatedOffline)}
+      />
+
+      <main className="mx-auto max-w-3xl space-y-3 px-3 py-3">
+        {socket.caughtUpCount !== null && (
+          <div
+            role="status"
+            className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200"
+          >
+            <span>Caught up {socket.caughtUpCount} missed balls seamlessly.</span>
+            <button
+              type="button"
+              onClick={socket.clearCaughtUp}
+              className="font-semibold text-emerald-300 underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {summaryBanner && (
+          <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-100">
+            <div className="flex items-center justify-between font-semibold text-sky-300">
+              <span>Innings {summaryBanner.innings} Summary</span>
+              <button type="button" onClick={() => setSummaryBanner(null)} className="underline">
+                Close
+              </button>
+            </div>
+            <p className="mt-1">{summaryBanner.summary}</p>
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-sky-200/90">
+              {summaryBanner.highlights.map((h) => (
+                <li key={h}>{h}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {auth.user?.role === 'admin' && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs">
+            <span className="font-semibold text-amber-300">Admin Controls:</span>
+            <button
+              type="button"
+              onClick={() => void triggerSimulate()}
+              className="rounded-md bg-amber-500 px-2.5 py-1 font-semibold text-slate-950 hover:bg-amber-400"
+            >
+              Bowl Ball
+            </button>
+            <button
+              type="button"
+              onClick={() => void triggerSimulate('6')}
+              className="rounded-md border border-amber-500/40 bg-slate-900 px-2.5 py-1 font-semibold text-amber-200 hover:bg-slate-800"
+            >
+              Force Six
+            </button>
+            <button
+              type="button"
+              onClick={() => void triggerSimulate('WICKET')}
+              className="rounded-md border border-rose-500/40 bg-slate-900 px-2.5 py-1 font-semibold text-rose-300 hover:bg-slate-800"
+            >
+              Force Wicket
+            </button>
+          </div>
+        )}
+
+        {/* Accessible Tab Bar */}
+        <div
+          role="tablist"
+          aria-label="Match sections"
+          className="grid grid-cols-6 gap-1 rounded-xl border border-slate-800 bg-slate-900/70 p-1"
+        >
+          {TABS.map((t, idx) => {
+            const selected = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                type="button"
+                aria-selected={selected}
+                onClick={() => setActiveTab(t.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                className={`rounded-lg px-1 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-emerald-400 ${
+                  selected
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Panel */}
+        <section role="tabpanel" aria-label={activeTab} className="pb-8">
+          {activeTab === 'live' && (
+            <BallFeed balls={balls} loading={loadingFeed} error={feedError} />
+          )}
+
+          {activeTab === 'scorecard' && scorecard && (
+            <div className="space-y-4">
+              {[scorecard.innings1, scorecard.innings2].map((inn) => (
+                <div
+                  key={inn.innings}
+                  className="rounded-xl border border-slate-800 bg-slate-900/60 p-3"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-2 text-sm font-semibold">
+                    <span>Innings {inn.innings}</span>
+                    <span className="tabular-nums text-emerald-300">
+                      {inn.runs}/{inn.wickets} ({inn.overs} ov)
+                    </span>
+                  </div>
+                  {inn.batters.length === 0 ? (
+                    <p className="py-3 text-xs text-slate-400">Innings not started yet.</p>
+                  ) : (
+                    <div className="mt-2 space-y-3 text-xs">
+                      <div className="space-y-1">
+                        {inn.batters.map((b) => (
+                          <div key={b.name} className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <span className="font-medium text-slate-200">{b.name}</span>
+                              <span className="ml-1.5 text-slate-500">{b.dismissal}</span>
+                            </div>
+                            <span className="shrink-0 tabular-nums text-slate-200">
+                              <strong>{b.runs}</strong> ({b.balls})
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="border-t border-slate-800/80 pt-2 text-slate-400">
+                        Extras: {inn.extras.total} (W {inn.extras.wides}, NB {inn.extras.noBalls}, B{' '}
+                        {inn.extras.byes}, LB {inn.extras.legByes})
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === 'predict' && (
+            <PredictionCard
+              score={score}
+              predictions={predictions}
+              isAuthenticated={Boolean(auth.token)}
+              loading={loadingPreds}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onSubmit={async (innings: 1 | 2, over: number, bucket: PredictionBucket) => {
+                const res = await apiFetch<{ prediction: MyPrediction }>(
+                  `/matches/${matchId}/predictions`,
+                  {
+                    method: 'POST',
+                    token: auth.token,
+                    body: JSON.stringify({ innings, over, bucket }),
+                  },
+                );
+                setPredictions((prev) => [res.prediction, ...prev]);
+              }}
+            />
+          )}
+
+          {activeTab === 'leaderboard' && (
+            <Leaderboard
+              entries={leaderboard}
+              currentUserId={auth.user?.id}
+              loading={loadingBoard}
+              error={boardError}
+            />
+          )}
+
+          {activeTab === 'chat' && (
+            <ChatPanel
+              messages={chatMessages}
+              isAuthenticated={Boolean(auth.token)}
+              loading={loadingChat}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onSend={async (text) => {
+                await apiFetch(`/matches/${matchId}/chat`, {
+                  method: 'POST',
+                  token: auth.token,
+                  body: JSON.stringify({ text }),
+                });
+              }}
+            />
+          )}
+
+          {activeTab === 'ask' && (
+            <AskMatch
+              isAuthenticated={Boolean(auth.token)}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onAsk={async (question) => {
+                const res = await apiFetch<{ answer: string }>(`/matches/${matchId}/ask`, {
+                  method: 'POST',
+                  token: auth.token,
+                  body: JSON.stringify({ question }),
+                });
+                return res.answer;
+              }}
+            />
+          )}
+        </section>
+      </main>
+
+      {authModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="auth-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 id="auth-dialog-title" className="text-base font-bold text-white">
+                {authMode === 'login' ? 'Sign in to Krikbuzz Pulse' : 'Create Fan Account'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(false)}
+                className="text-xs text-slate-400 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+
+            <form onSubmit={(e) => void handleAuthSubmit(e)} className="mt-4 space-y-3">
+              {authMode === 'signup' && (
+                <div>
+                  <label htmlFor="auth-name" className="block text-xs text-slate-400">
+                    Name
+                  </label>
+                  <input
+                    id="auth-name"
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="auth-email" className="block text-xs text-slate-400">
+                  Email
+                </label>
+                <input
+                  id="auth-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="auth-password" className="block text-xs text-slate-400">
+                  Password
+                </label>
+                <input
+                  id="auth-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                />
+              </div>
+
+              {authError && (
+                <p role="alert" className="text-xs text-rose-300">
+                  {authError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={auth.loading}
+                className="w-full rounded-lg bg-emerald-500 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+              >
+                {auth.loading ? 'Please wait...' : authMode === 'login' ? 'Sign in' : 'Sign up'}
+              </button>
+            </form>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAuthError(null);
+                setAuthMode(authMode === 'login' ? 'signup' : 'login');
+              }}
+              className="mt-3 w-full text-center text-xs text-slate-400 hover:text-white"
+            >
+              {authMode === 'login'
+                ? 'Need an account? Sign up'
+                : 'Already have an account? Sign in'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
