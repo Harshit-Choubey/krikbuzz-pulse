@@ -13,10 +13,10 @@
 - [x] **1.5** `.github/workflows/ci.yml` + `apps/api/Dockerfile` + verify `docker compose up -d` & `/api/ready`
 
 ## Phase 2: Pure Scoring & Domain Logic (TDD)
-- [ ] **2.1** `apps/api/src/services/scoring.ts`: legal/illegal balls (`WIDE`, `NO_BALL`, `BYE`, `LEG_BYE`), `isFreeHit`, `0.5 → 1.0`, run rate, win probability
-- [ ] **2.2** Strike rotation, wickets, innings end (`10` wkts / `20` overs / target passed), 2nd innings & result
-- [ ] **2.3** Over runs, bucket mapping (`0-5`, `6-10`, `11+`), points (`10` exact, `3` adjacent, `0` otherwise), full scorecard aggregation
-- [ ] **2.4** `apps/api/tests/scoring.test.ts` covering every edge case
+- [x] **2.1** `apps/api/src/services/scoring.ts`: legal/illegal balls (`WIDE`, `NO_BALL`, `BYE`, `LEG_BYE`), `isFreeHit`, `0.5 → 1.0`, run rate, win probability
+- [x] **2.2** Strike rotation, wickets, innings end (`10` wkts / `20` overs / target passed), 2nd innings & result
+- [x] **2.3** Over runs, bucket mapping (`0-5`, `6-10`, `11+`), points (`10` exact, `3` adjacent, `0` otherwise), full scorecard aggregation
+- [x] **2.4** `apps/api/tests/scoring.test.ts` covering every edge case
 
 ## Phase 3: Match Engine, Simulator & Leader Election
 - [ ] **3.1** `apps/api/src/services/ballCache.ts` (Redis Sorted Set hot replay window + pub/sub helpers)
