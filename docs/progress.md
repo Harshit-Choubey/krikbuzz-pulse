@@ -64,6 +64,6 @@
 ## Phase 11: Verification, Multi-Replica & Submission
 - [x] **11.1** `apps/api/tests/contract.test.ts` (all endpoints, `409` race, `429` burst, WS `?since=` replay against real Postgres + Redis)
 - [x] **11.2** `nginx/nginx.conf` + multi-replica `docker-compose.prod.yml` + `apps/web/Dockerfile` + Prometheus `/metrics` (`prom-client`: active WS connections, broadcast latency histogram, replay cache hit/miss, LLM fallbacks)
-- [ ] **11.3** `docs/architecture.md` (Mermaid diagrams, failure modes table, 100k-fan plan) + OpenAPI/Swagger (`/api/docs`) + `README.md` + saved load-test output
+- [x] **11.3** `docs/architecture.md` (Mermaid diagrams, failure modes table, 100k-fan plan) + OpenAPI/Swagger (`/api/docs`) + `README.md` + saved load-test output
 - [ ] **11.4** Live VM deployment + Caddy HTTPS/`wss://` + mobile data verification
 

@@ -8,30 +8,30 @@
 
 | Area | Max Pts | Status | Phase Gate |
 | --- | --- | --- | --- |
-| Auth & Roles (`M1`) | 10 | [ ] | Phase 5 |
-| Live Feed & Data Model (`M2`) | 12 | [ ] | Phase 2–3 |
-| Realtime & Replay (`M3` + `G1`) | 20 | [ ] | Phase 4 |
-| Predictions & Leaderboard (`M4`) | 15 | [ ] | Phase 6 |
-| Fan Chat (`M5`) | 10 | [ ] | Phase 7 |
-| AI Features (`M6` + `G2`) | 18 | [ ] | Phase 8 |
-| Engineering, Tests, Docs & UX (`M7`) | 15 | [ ] | Phase 1, 9, 11 |
-| Bonuses (PWA, Voice Ask, Wicket Push) | +30 | [ ] | Phase 10 |
+| Auth & Roles (`M1`) | 10 | [x] | Phase 5 |
+| Live Feed & Data Model (`M2`) | 12 | [x] | Phase 2–3 |
+| Realtime & Replay (`M3` + `G1`) | 20 | [x] | Phase 4 |
+| Predictions & Leaderboard (`M4`) | 15 | [x] | Phase 6 |
+| Fan Chat (`M5`) | 10 | [x] | Phase 7 |
+| AI Features (`M6` + `G2`) | 18 | [x] | Phase 8 |
+| Engineering, Tests, Docs & UX (`M7`) | 15 | [x] | Phase 1, 9, 11 |
+| Bonuses (PWA, Voice Ask, Wicket Push) | +30 | [x] | Phase 10 |
 
 ---
 
 ## Required Automated Test Contract
 
-- [ ] `GET /api/health` → `{ "status": "ok" }`
-- [ ] `POST /api/auth/signup` `{ email, password, name }` → `{ "token": "...", "user": { ... } }` (ignores client `role`)
-- [ ] `POST /api/auth/login` `{ email, password }` → `{ "token": "...", "user": { ... } }` (Bearer token auth)
-- [ ] `GET /api/matches` → match list
-- [ ] `GET /api/matches/:id/balls?since=<seq>` → `{ "balls": [...] }` (every ball after `seq`)
-- [ ] `WebSocket` at `/ws?matchId=<id>&since=<seq>` → JSON messages with `"type": "ball"` and strictly increasing integer `"seq"`
-- [ ] `POST /api/matches/:id/predictions` `{ innings, over, bucket }` where `bucket` is `"0-5" | "6-10" | "11+"` → `201` (or `409` on duplicate/locked over)
-- [ ] `GET /api/matches/:id/leaderboard` → ranked leaderboard
-- [ ] `POST /api/matches/:id/chat` `{ text }` → `201` (or `422` abuse / `429` rate limit)
-- [ ] `POST /api/matches/:id/ask` `{ question }` → `{ "answer": "..." }`
-- [ ] `POST /api/matches/:id/simulate` → admin only (`401` no token, `403` fan, `200/201` admin)
+- [x] `GET /api/health` → `{ "status": "ok" }`
+- [x] `POST /api/auth/signup` `{ email, password, name }` → `{ "token": "...", "user": { ... } }` (ignores client `role`)
+- [x] `POST /api/auth/login` `{ email, password }` → `{ "token": "...", "user": { ... } }` (Bearer token auth)
+- [x] `GET /api/matches` → match list
+- [x] `GET /api/matches/:id/balls?since=<seq>` → `{ "balls": [...] }` (every ball after `seq`)
+- [x] `WebSocket` at `/ws?matchId=<id>&since=<seq>` → JSON messages with `"type": "ball"` and strictly increasing integer `"seq"`
+- [x] `POST /api/matches/:id/predictions` `{ innings, over, bucket }` where `bucket` is `"0-5" | "6-10" | "11+"` → `201` (or `409` on duplicate/locked over)
+- [x] `GET /api/matches/:id/leaderboard` → ranked leaderboard
+- [x] `POST /api/matches/:id/chat` `{ text }` → `201` (or `422` abuse / `429` rate limit)
+- [x] `POST /api/matches/:id/ask` `{ question }` → `{ "answer": "..." }`
+- [x] `POST /api/matches/:id/simulate` → admin only (`401` no token, `403` fan, `200/201` admin)
 
 ---
 
