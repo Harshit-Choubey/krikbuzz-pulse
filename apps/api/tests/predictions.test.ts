@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getNextUnstartedOver } from '../src/routes/predictions.js';
+import { getNextUnstartedOver, getOpenPredictionWindow } from '../src/routes/predictions.js';
 
 describe('getNextUnstartedOver', () => {
   it('opens over 1 before any ball is bowled', () => {
@@ -20,3 +20,16 @@ describe('getNextUnstartedOver', () => {
   });
 });
 
+describe('getOpenPredictionWindow', () => {
+  it('opens innings 2 over 1 during INNINGS_BREAK', () => {
+    expect(getOpenPredictionWindow('INNINGS_BREAK', 1, 120)).toEqual({
+      innings: 2,
+      over: 1,
+    });
+  });
+
+  it('returns null when match is COMPLETED or no overs remain', () => {
+    expect(getOpenPredictionWindow('COMPLETED', 2, 120)).toBeNull();
+    expect(getOpenPredictionWindow('LIVE', 1, 119)).toBeNull();
+  });
+});

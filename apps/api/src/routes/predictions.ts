@@ -23,6 +23,20 @@ export function getNextUnstartedOver(legalBalls: number): number {
   return Math.floor(legalBalls / 6) + 1 + (legalBalls % 6 === 0 ? 0 : 1);
 }
 
+export function getOpenPredictionWindow(
+  status: MatchStatus,
+  innings: number,
+  legalBalls: number,
+): { innings: 1 | 2; over: number } | null {
+  if (status === 'COMPLETED') return null;
+  if (status === 'INNINGS_BREAK') {
+    return { innings: 2, over: 1 };
+  }
+  const openOver = getNextUnstartedOver(legalBalls);
+  if (openOver > MAX_OVERS) return null;
+  return { innings: (innings === 2 ? 2 : 1) as 1 | 2, over: openOver };
+}
+
 predictionsRouter.post('/matches/:id/predictions', requireAuth, async (req, res, next) => {
   try {
     const matchId = String(req.params.id ?? '');
@@ -41,20 +55,20 @@ predictionsRouter.post('/matches/:id/predictions', requireAuth, async (req, res,
         throw new AppError(404, 'NOT_FOUND', `Match '${matchId}' not found`);
       }
 
-      if (locked.status !== 'LIVE') {
-        throw new AppError(409, 'CONFLICT', 'Predictions are locked while match is not live');
+      const openWindow = getOpenPredictionWindow(
+        locked.status,
+        locked.innings,
+        locked.legal_balls,
+      );
+      if (!openWindow) {
+        throw new AppError(409, 'CONFLICT', 'No unstarted overs remain for predictions');
       }
 
-      const openOver = getNextUnstartedOver(locked.legal_balls);
-      if (openOver > MAX_OVERS) {
-        throw new AppError(409, 'CONFLICT', 'No unstarted overs remain in this innings');
-      }
-
-      if (innings !== locked.innings || over !== openOver) {
+      if (innings !== openWindow.innings || over !== openWindow.over) {
         throw new AppError(
           409,
           'CONFLICT',
-          `Only innings ${locked.innings} over ${openOver} is open for predictions`,
+          `Only innings ${openWindow.innings} over ${openWindow.over} is open for predictions`,
         );
       }
 
@@ -131,9 +145,9 @@ predictionsRouter.get('/matches/:id/leaderboard', async (req, res, next) => {
       throw new AppError(404, 'NOT_FOUND', `Match '${matchId}' not found`);
     }
 
-    // Try fast Redis ZSET read first; fall back to Postgres aggregation
+    const lbKey = leaderboardZsetKey(matchId);
     if (redis.status === 'ready') {
-      const raw = await redis.zrevrange(leaderboardZsetKey(matchId), 0, 19, 'WITHSCORES');
+      const raw = await redis.zrevrange(lbKey, 0, 49, 'WITHSCORES');
       if (raw.length >= 2) {
         const userIds: string[] = [];
         const scoreMap = new Map<string, number>();
@@ -155,6 +169,7 @@ predictionsRouter.get('/matches/:id/leaderboard', async (req, res, next) => {
             points: scoreMap.get(uid) ?? 0,
           }))
           .sort((a, b) => b.points - a.points || a.userId.localeCompare(b.userId))
+          .slice(0, 20)
           .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
 
         res.json({ leaderboard: entries });
@@ -162,10 +177,24 @@ predictionsRouter.get('/matches/:id/leaderboard', async (req, res, next) => {
       }
     }
 
+    // Cache miss or Redis down: query Postgres and rehydrate Redis ZSET
     const entries = await getTopLeaderboard(matchId, 20);
+    if (redis.status === 'ready' && entries.length > 0) {
+      const allGrouped = await prisma.prediction.groupBy({
+        by: ['userId'],
+        where: { matchId, status: 'SETTLED' },
+        _sum: { points: true },
+      });
+      if (allGrouped.length > 0) {
+        const pipe = redis.multi();
+        for (const g of allGrouped) {
+          pipe.zadd(lbKey, g._sum.points ?? 0, g.userId);
+        }
+        await pipe.exec();
+      }
+    }
     res.json({ leaderboard: entries });
   } catch (err) {
     next(err);
   }
 });
-
