@@ -1,0 +1,10 @@
+{
+  "name": "Krikbuzz Pulse",
+  "short_name": "Krikbuzz",
+  "description": "Real-time mobile-first cricket match centre",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": []
+}

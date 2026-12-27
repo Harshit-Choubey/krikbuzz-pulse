@@ -68,6 +68,7 @@ export default function App() {
   const [homeTeam, setHomeTeam] = useState('IND');
   const [awayTeam, setAwayTeam] = useState('AUS');
   const [scorecard, setScorecard] = useState<MatchDetailsResponse['scorecard'] | null>(null);
+  const [offlineSavedAt, setOfflineSavedAt] = useState<string | null>(null);
   const [balls, setBalls] = useState<BallFacts[]>([]);
   const [initialSeq, setInitialSeq] = useState(0);
   const [loadingFeed, setLoadingFeed] = useState(true);
@@ -102,6 +103,15 @@ export default function App() {
     setHomeTeam(details.homeTeam);
     setAwayTeam(details.awayTeam);
     setScorecard(details.scorecard);
+    setOfflineSavedAt(null);
+    try {
+      localStorage.setItem(
+        'krikbuzz_pulse_offline_scorecard',
+        JSON.stringify({ ...details, savedAt: new Date().toISOString() }),
+      );
+    } catch {
+      // ignore storage quota
+    }
     return details;
   }, [matchId]);
 
@@ -125,6 +135,21 @@ export default function App() {
         setFeedError(null);
       } catch (err) {
         if (!active) return;
+        try {
+          const cached = localStorage.getItem('krikbuzz_pulse_offline_scorecard');
+          if (cached) {
+            const parsed = JSON.parse(cached) as MatchDetailsResponse & { savedAt: string };
+            setScore(parsed.match);
+            setHomeTeam(parsed.homeTeam);
+            setAwayTeam(parsed.awayTeam);
+            setScorecard(parsed.scorecard);
+            setOfflineSavedAt(parsed.savedAt);
+            setFeedError(null);
+            return;
+          }
+        } catch {
+          // ignore
+        }
         setFeedError(err instanceof Error ? err.message : 'Failed to load match');
       } finally {
         if (active) setLoadingFeed(false);
@@ -409,6 +434,11 @@ export default function App() {
 
           {activeTab === 'scorecard' && scorecard && (
             <div className="space-y-4">
+              {offlineSavedAt && (
+                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                  Last updated {new Date(offlineSavedAt).toLocaleTimeString()} — Offline cached scorecard
+                </div>
+              )}
               {[scorecard.innings1, scorecard.innings2].map((inn) => (
                 <div
                   key={inn.innings}

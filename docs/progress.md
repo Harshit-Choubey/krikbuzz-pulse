@@ -57,7 +57,7 @@
 - [x] **9.4** 360px mobile & keyboard accessibility verification
 
 ## Phase 10: Bonuses (+30 pts)
-- [ ] **10.1** **PWA:** Manifest, service worker, offline-cached last scorecard with timestamp
+- [x] **10.1** **PWA:** Manifest, service worker, offline-cached last scorecard with timestamp
 - [ ] **10.2** **Voice Ask:** Browser Speech Recognition (hidden where unsupported)
 - [ ] **10.3** **Wicket Push:** VAPID keys, opt-in UI, leader-only push with rate cap
 
