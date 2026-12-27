@@ -10,6 +10,7 @@ import type {
 import type { Ball, Match, Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma.js';
 import { redis } from '../db/redis.js';
+import { wsReplayCacheTotal } from '../config/metrics.js';
 import { AppError } from '../middleware/errorHandler.js';
 import {
   cacheBall,
@@ -175,8 +176,11 @@ export async function getBallsSince(
 ): Promise<BallFacts[]> {
   const cached = await getCachedBallsSince(matchId, sinceSeq);
   if (cached.coversFromCache) {
+    wsReplayCacheTotal.inc({ result: 'hit' });
     return cached.balls;
   }
+
+  wsReplayCacheTotal.inc({ result: 'miss' });
 
   const rows = await prisma.ball.findMany({
     where: { matchId, seq: { gt: sinceSeq } },

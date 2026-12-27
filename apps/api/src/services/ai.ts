@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { BallFacts, WsCommentaryEvent, WsSummaryEvent } from '@krikbuzz-pulse/shared';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
+import { llmFallbackTotal } from '../config/metrics.js';
 import { prisma } from '../db/prisma.js';
 import { redis } from '../db/redis.js';
 import { publishMatchEvent } from './ballCache.js';
@@ -174,6 +175,9 @@ export async function generateCommentaryAsync(ball: BallFacts): Promise<void> {
       }
     }
 
+    if (!line) {
+      llmFallbackTotal.inc({ feature: 'commentary' });
+    }
     const finalLine =
       line ??
       buildTemplateCommentary({
@@ -273,3 +277,4 @@ export async function generateInningsSummaryAsync(
     logger.warn({ err, matchId, gameNo, innings }, 'Async innings summary failed');
   }
 }
+

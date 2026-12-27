@@ -9,6 +9,7 @@ import {
 } from '@krikbuzz-pulse/shared';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
+import { wsActiveConnections, wsBroadcastLatencyMs } from '../config/metrics.js';
 import { createRedisSubscriber } from '../db/redis.js';
 import { getBallsSince, toScoreSnapshot } from '../services/matchEngine.js';
 import { prisma } from '../db/prisma.js';
@@ -130,12 +131,14 @@ export class MatchWsHub {
       this.rooms.set(matchId, room);
     }
     room.add(client);
+    wsActiveConnections.inc();
 
     ws.on('pong', () => {
       client.isAlive = true;
     });
 
     ws.on('close', () => {
+      wsActiveConnections.dec();
       client.buffer = [];
       room?.delete(client);
       if (room && room.size === 0) {
@@ -228,13 +231,19 @@ export class MatchWsHub {
     if (!room || room.size === 0) return;
 
     let seq: number | null = null;
+    let serverTs: number | null = null;
     try {
       const parsed = JSON.parse(raw) as WsServerEvent;
+      serverTs = parsed.serverTs;
       if (parsed.type === 'ball') {
         seq = parsed.seq;
       }
     } catch {
       return;
+    }
+
+    if (serverTs !== null) {
+      wsBroadcastLatencyMs.observe(Math.max(0, Date.now() - serverTs));
     }
 
     for (const client of room) {
