@@ -19,7 +19,7 @@
 - [x] **2.4** `apps/api/tests/scoring.test.ts` covering every edge case
 
 ## Phase 3: Match Engine, Simulator & Leader Election
-- [ ] **3.1** `apps/api/src/services/ballCache.ts` (Redis Sorted Set hot replay window + pub/sub helpers)
+- [x] **3.1** `apps/api/src/services/ballCache.ts` (Redis Sorted Set hot replay window + pub/sub helpers)
 - [ ] **3.2** `apps/api/src/services/matchEngine.ts`: `commitBall()` ACID transaction (`SELECT ... FOR UPDATE`), `last_seq + 1`, settle/void predictions, post-commit Redis publish
 - [ ] **3.3** `apps/api/src/services/simulator.ts`: seeded T20 outcome generator, Redis distributed leader lock (`SET NX PX` + renewal + graceful release), 2.5s interval, loop restart (`gameNo + 1`)
 - [ ] **3.4** `apps/api/src/routes/matches.ts`: `GET /api/matches`, `GET /api/matches/:id`, `GET /api/matches/:id/balls?since=` (`{ balls: [...] }`), `POST /api/matches/:id/simulate`
@@ -63,7 +63,7 @@
 
 ## Phase 11: Verification, Multi-Replica & Submission
 - [ ] **11.1** `apps/api/tests/contract.test.ts` (all endpoints, `409` race, `429` burst, WS `?since=` replay against real Postgres + Redis)
-- [ ] **11.2** `nginx/nginx.conf` + multi-replica `docker-compose.prod.yml` + `apps/web/Dockerfile`
-- [ ] **11.3** `docs/architecture.md` (Mermaid diagrams, failure modes table, 100k-fan plan) + `README.md` + saved load-test output
+- [ ] **11.2** `nginx/nginx.conf` + multi-replica `docker-compose.prod.yml` + `apps/web/Dockerfile` + Prometheus `/metrics` (`prom-client`: active WS connections, broadcast latency histogram, replay cache hit/miss, LLM fallbacks)
+- [ ] **11.3** `docs/architecture.md` (Mermaid diagrams, failure modes table, 100k-fan plan) + OpenAPI/Swagger (`/api/docs`) + `README.md` + saved load-test output
 - [ ] **11.4** Live VM deployment + Caddy HTTPS/`wss://` + mobile data verification
 
