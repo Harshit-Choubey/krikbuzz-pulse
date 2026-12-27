@@ -41,7 +41,7 @@
 - [x] **6.3** `GET /api/matches/:id/leaderboard`: Redis ZSET (`ZINCRBY`) + deterministic tie-break + WS `leaderboard` broadcast
 
 ## Phase 7: Moderated Fan Chat
-- [ ] **7.1** `apps/api/src/middleware/rateLimiter.ts`: Redis Lua sliding-window limiter (`5` msgs / `10s` → `429`)
+- [x] **7.1** `apps/api/src/middleware/rateLimiter.ts`: Redis Lua sliding-window limiter (`5` msgs / `10s` → `429`)
 - [ ] **7.2** `apps/api/src/routes/chat.ts`: `GET` & `POST /api/matches/:id/chat`, Unicode `NFKC` + leetspeak normalization + English/Hinglish filter + LLM check (`1.5s` timeout → `422`), plain-text storage
 
 ## Phase 8: Grounded AI Layer
