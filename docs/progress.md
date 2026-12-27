@@ -27,7 +27,7 @@
 ## Phase 4: WebSocket Hub & Stateless Replay
 - [x] **4.1** `apps/api/src/ws/hub.ts`: `/ws?matchId=<id>&since=<seq>`, Origin & `maxPayload` guard, single Redis sub per process, `ping`/`pong` heartbeat, slow-consumer cutoff
 - [x] **4.2** Stateless replay flow: Redis ZSET → Postgres fallback while buffering live events → deduplicate by `seq` → `replay_complete` → live
-- [ ] **4.3** `apps/web/src/hooks/useMatchSocket.ts`: `lastSeq` tracking, exponential backoff + jitter, `online`/`visibilitychange` reconnect
+- [x] **4.3** `apps/web/src/hooks/useMatchSocket.ts`: `lastSeq` tracking, exponential backoff + jitter, `online`/`visibilitychange` reconnect
 - [ ] **4.4** `scripts/load-test.ts`: 500+ concurrent WS clients, mid-stream disconnects, `<1s` p99 latency, 0 missed/duplicate `seq`, event-loop lag check
 
 ## Phase 5: Auth & RBAC
