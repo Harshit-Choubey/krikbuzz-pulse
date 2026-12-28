@@ -2,6 +2,13 @@
 
 A real-time, mobile-first cricket match centre engineered for `<1s` WebSocket updates, stateless multi-replica reconnect replay, atomic over predictions, spam-protected moderated chat, and grounded AI commentary & Q&A.
 
+## Live Deployment
+- **Frontend (Vercel):** https://krikbuzz-pulse.vercel.app
+- **Backend API & WSS (Azure VM + Caddy + Nginx 2-Replica):** https://krikbuzz-pulse.duckdns.org
+- **Health / Ready:** https://krikbuzz-pulse.duckdns.org/api/ready
+- **OpenAPI Docs:** https://krikbuzz-pulse.duckdns.org/api/docs
+- **Prometheus Metrics:** https://krikbuzz-pulse.duckdns.org/metrics
+
 ## Architecture
 - **Shared Contracts:** `packages/shared` (`@krikbuzz-pulse/shared` — TypeScript types, Zod schemas, `WsServerEvent` contracts)
 - **API & Realtime Hub:** `apps/api` — Node.js + Express + TypeScript (strict) + native `ws` + `pino` + `prom-client` (`/metrics`) + OpenAPI (`/api/docs`)
